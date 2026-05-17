@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Excel lock files
+~$*
+
+# Editor backups
+*.swp
+*.bak
+*~
+
+# Local session/server logs (project-specific Claude Code logs)
+logs/
+**/logs/
+.claude/
+
+# Node / Python caches (in case anyone adds tooling later)
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+.env
