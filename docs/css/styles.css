@@ -45,9 +45,9 @@
   --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
   --mono: 'JetBrains Mono', 'SF Mono', Consolas, 'Liberation Mono', monospace;
 
-  /* Layout tokens */
-  --content-w: 920px;     /* prose-comfortable, ~75ch at 16px */
-  --wide-w: 1180px;       /* charts, KPI rows, cards-grid */
+  /* Layout tokens — one consistent column for everything */
+  --content-w: 880px;     /* prose-comfortable, ~70ch at 16px */
+  --wide-w: 880px;        /* keep charts the same width as prose */
   --gutter: clamp(1.25rem, 4vw, 3rem);
   --section-pad-y: clamp(3rem, 7vw, 6rem);
   --radius: 6px;
@@ -138,8 +138,29 @@ a:hover { color: var(--accent-2); text-decoration-color: var(--accent); }
 
 .section-alt { background: var(--bg-card); }
 .section-dark { background: var(--bg-dark); color: var(--ink-5); }
-.section-dark h1, .section-dark h2, .section-dark h3 { color: #fff; }
+.section-dark h1,
+.section-dark h2,
+.section-dark h3,
+.section-dark h4,
+.section-dark .section-title,
+.section-dark .chart-title { color: #fff; }
+.section-dark .section-lede { color: var(--ink-5); }
 .section-dark a { color: #f5b894; }
+/* In dark sections, bolded prose text must be readable on the dark background.
+   Override .prose strong (which is dark ink by default). */
+.section-dark .prose strong,
+.section-dark strong { color: #fff; }
+.section-dark .prose em { color: var(--ink-5); }
+.section-dark .prose li::marker { color: var(--c5); }
+.section-dark .prose blockquote { color: var(--ink-5); border-left-color: var(--c5); }
+.section-dark .chart-footnote,
+.section-dark .chart-sub { color: var(--ink-4); }
+.section-dark .table-wrap { border-color: var(--bg-dark-elev); }
+.section-dark .data-table thead th { background: var(--bg-dark-elev); color: #fff; }
+.section-dark .data-table td,
+.section-dark .data-table th { border-bottom-color: var(--bg-dark-elev); color: var(--ink-5); }
+.section-dark .data-table tbody tr:nth-child(even) { background: rgba(255,255,255,0.02); }
+.section-dark .data-table tbody tr:hover { background: rgba(255,255,255,0.04); }
 
 /* Eyebrow / kicker label above section headings */
 .eyebrow {
@@ -172,9 +193,8 @@ a:hover { color: var(--accent-2); text-decoration-color: var(--accent); }
   margin: 0 0 1rem 0;
   letter-spacing: -0.02em;
   color: var(--ink);
-  max-width: 30ch;
 }
-body[data-lang="cn"] .section-title { font-family: var(--sans); font-weight: 700; letter-spacing: 0; max-width: 26ch; }
+body[data-lang="cn"] .section-title { font-family: var(--sans); font-weight: 700; letter-spacing: 0; }
 
 .section-lede {
   font-family: var(--serif);
@@ -184,7 +204,6 @@ body[data-lang="cn"] .section-title { font-family: var(--sans); font-weight: 700
   margin: 0 0 3rem 0;
   font-style: italic;
   font-weight: 400;
-  max-width: 70ch;
 }
 body[data-lang="cn"] .section-lede { font-family: var(--sans); font-style: normal; }
 
@@ -450,41 +469,11 @@ body[data-lang="cn"] .hero-title em { font-style: normal; }
 /* ============================================================================ */
 /* Prose styling */
 /* ============================================================================ */
-/* Prose: cap the line length of paragraphs/lists/headings for readability,
-   but allow children with `.full` (or chart-frames, tables, kpi rows) to span
-   the full width of the parent container. */
+/* Prose: single uniform column — everything (text, charts, tables, lists,
+   callouts) shares the same left/right edges as the section container. */
 .prose {
   max-width: 100%;
   margin: 0;
-}
-.prose > p,
-.prose > h2,
-.prose > h3,
-.prose > h4,
-.prose > ul,
-.prose > ol,
-.prose > blockquote {
-  max-width: 78ch;
-  margin-left: auto;
-  margin-right: auto;
-}
-.prose > p.lede,
-.prose > .pullquote {
-  max-width: 60ch;
-}
-.prose > .callout {
-  max-width: 78ch;
-  margin-left: auto;
-  margin-right: auto;
-}
-/* Charts, tables, grids, kpi rows: full container width */
-.prose > .chart-frame,
-.prose > .table-wrap,
-.prose > .cards-grid,
-.prose > .kpi-row,
-.prose > .split,
-.prose > .timeline {
-  max-width: 100%;
 }
 
 .prose h2 {
