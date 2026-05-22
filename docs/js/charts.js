@@ -284,20 +284,24 @@
   })();
 
   // ----- CHART 4: Cash flow composition (bars + line) ---------------------
+  // Shows all three cash flow categories — operating (green), investing (orange),
+  // financing (purple) — as grouped bars, with the free cash flow line overlaid.
   (function () {
     const c = mountCanvas('chartCashFlow');
     if (!c) return;
     const start = D.years.indexOf('FY18A');
     const end = D.years.indexOf('FY30E') + 1;
     const yrs = D.years.slice(start, end);
+    const purple = '#7c4dff';
     new Chart(c, {
       type: 'bar',
       data: {
         labels: yrs,
         datasets: [
-          { label: 'CFO', data: D.cfo.slice(start, end).map(v => v / 1000), backgroundColor: hexA(C.c3, 0.78), borderRadius: 3, stack: 'cf' },
-          { label: 'CFI (negative)', data: D.capex.slice(start, end).map(v => v / 1000), backgroundColor: hexA(C.c2, 0.78), borderRadius: 3, stack: 'cf' },
-          { label: 'Free cash flow', type: 'line', data: D.fcf.slice(start, end).map(v => v / 1000), borderColor: C.ink, backgroundColor: hexA(C.ink, 0.05), borderWidth: 3, pointRadius: 4, pointBackgroundColor: '#fff', pointBorderColor: C.ink, pointBorderWidth: 2, tension: 0.25 },
+          { label: 'CFO (operating)',  data: D.cfo.slice(start, end).map(v => v / 1000), backgroundColor: hexA(C.c3, 0.82),  borderRadius: 3, categoryPercentage: 0.78, barPercentage: 0.95 },
+          { label: 'CFI (investing)',  data: D.cfi.slice(start, end).map(v => v / 1000), backgroundColor: hexA(C.c2, 0.82),  borderRadius: 3, categoryPercentage: 0.78, barPercentage: 0.95 },
+          { label: 'CFF (financing)',  data: D.cff.slice(start, end).map(v => v / 1000), backgroundColor: hexA(purple, 0.82), borderRadius: 3, categoryPercentage: 0.78, barPercentage: 0.95 },
+          { label: 'Free cash flow',   type: 'line', data: D.fcf.slice(start, end).map(v => v / 1000), borderColor: C.ink, backgroundColor: hexA(C.ink, 0.05), borderWidth: 3, pointRadius: 4, pointBackgroundColor: '#fff', pointBorderColor: C.ink, pointBorderWidth: 2, tension: 0.25 },
         ]
       },
       options: {
@@ -306,6 +310,7 @@
           y: { grid: { color: C.grid }, ticks: { color: '#5a5a62', callback: v => '¥' + v + 'bn' } }
         },
         plugins: {
+          legend: { position: 'top', labels: { boxWidth: 12, padding: 10, font: { size: 11 } } },
           tooltip: {
             callbacks: { label: ctx => `${ctx.dataset.label}: ¥${ctx.parsed.y.toFixed(0)}bn` }
           }
@@ -538,6 +543,35 @@
     `;
     playground.innerHTML = html;
 
+    // Build chart first so we can hold a direct reference. The previous version
+    // tried Chart.getChart('chartSegBuild'), but mountCanvas creates an unnamed
+    // <canvas> inside the host div, so that lookup returned undefined and the
+    // sliders never updated the chart.
+    let segChart = null;
+    const c = mountCanvas('chartSegBuild');
+    if (c) {
+      segChart = new Chart(c, {
+        type: 'bar',
+        data: {
+          labels: segs.map(s => s.label_en),
+          datasets: [
+            { label: 'FY25A', data: segs.map(s => s.base / 1000), backgroundColor: hexA('#8a8a95', 0.5), borderRadius: 4, borderSkipped: false },
+            { label: 'FY26E (your inputs)', data: segs.map(s => s.base * (1 + s.growthDefault / 100) / 1000), backgroundColor: segs.map(s => s.color), borderRadius: 4, borderSkipped: false },
+          ]
+        },
+        options: {
+          animation: { duration: 250 },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#5a5a62', font: { size: 10 } } },
+            y: { grid: { color: C.grid }, ticks: { color: '#5a5a62', callback: v => '¥' + v + 'bn' } }
+          },
+          plugins: {
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ¥${ctx.parsed.y.toFixed(0)}bn` } }
+          }
+        }
+      });
+    }
+
     function recompute() {
       const fy25total = segs.reduce((s, x) => s + x.base, 0);
       let fy26total = 0;
@@ -553,52 +587,30 @@
       const yoyEl = document.getElementById('fy26YoY');
       yoyEl.textContent = (yoy >= 0 ? '+' : '') + yoy.toFixed(1) + '%';
       yoyEl.classList.remove('accent');
-      yoyEl.style.color = yoy >= 7 ? '#c89020' : yoy >= 3 ? '#fff' : '#e58484';
+      yoyEl.style.color = yoy >= 7 ? '#c89020' : yoy >= 3 ? '#1f7a3a' : '#b03030';
       document.getElementById('fy26Top').textContent = top.label_en + ' (+' + (top.delta/1000).toFixed(0) + ' bn)';
 
-      // Update chart
-      const ch = Chart.getChart('chartSegBuild');
-      if (ch) {
-        ch.data.datasets[0].data = segs.map(s => s.base / 1000);
-        ch.data.datasets[1].data = segVals.map(s => s.fy26 / 1000);
-        ch.update('none');
+      if (segChart) {
+        segChart.data.datasets[0].data = segs.map(s => s.base / 1000);
+        segChart.data.datasets[1].data = segVals.map(s => s.fy26 / 1000);
+        segChart.update('none');
       }
     }
 
-    // Hook up sliders
+    // Hook up sliders — both 'input' (live drag) and 'change' (final value)
     playground.querySelectorAll('input[type=range]').forEach(slider => {
-      slider.addEventListener('input', e => {
+      const handler = () => {
         const key = slider.getAttribute('data-seg');
         const val = parseFloat(slider.value);
         state[key] = val;
-        document.querySelector(`[data-seg-val="${key}"]`).textContent = (val >= 0 ? '+' : '') + val + '%';
+        const valEl = document.querySelector(`[data-seg-val="${key}"]`);
+        if (valEl) valEl.textContent = (val >= 0 ? '+' : '') + val + '%';
         recompute();
-      });
+      };
+      slider.addEventListener('input', handler);
+      slider.addEventListener('change', handler);
     });
 
-    // Chart
-    const c = mountCanvas('chartSegBuild');
-    if (c) {
-      new Chart(c, {
-        type: 'bar',
-        data: {
-          labels: segs.map(s => s.label_en),
-          datasets: [
-            { label: 'FY25A', data: segs.map(s => s.base / 1000), backgroundColor: hexA('#8a8a95', 0.5), borderRadius: 4, borderSkipped: false },
-            { label: 'FY26E (your inputs)', data: segs.map(s => s.base * (1 + s.growthDefault / 100) / 1000), backgroundColor: segs.map(s => s.color), borderRadius: 4, borderSkipped: false },
-          ]
-        },
-        options: {
-          scales: {
-            x: { grid: { display: false }, ticks: { color: '#5a5a62', font: { size: 10 } } },
-            y: { grid: { color: C.grid }, ticks: { color: '#5a5a62', callback: v => '¥' + v + 'bn' } }
-          },
-          plugins: {
-            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ¥${ctx.parsed.y.toFixed(0)}bn` } }
-          }
-        }
-      });
-    }
     recompute();
   })();
 
