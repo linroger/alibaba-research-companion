@@ -512,14 +512,19 @@
     const playground = document.getElementById('segPlayground');
     if (!playground) return;
     // Default segment growth assumptions (FY26-FY27)
+    // Per-segment growth ceilings reflect realistic bull-case envelopes:
+    //   Cloud +80% (¥380bn AI capex commitment + Tongyi/inference demand)
+    //   AIDC  +60% (Lazada re-accel possible but recent prints decelerated to +12%)
+    //   LSG/Cainiao +50% (scaling businesses with optionality)
+    //   TT/DME/Others +25% (mature segments — anything higher is unrealistic)
     const segs = [
-      { key: 'tt', label_en: 'Taobao & Tmall', label_cn: '淘宝天猫', base: 446010, growthDefault: 5, color: C.primary },
-      { key: 'aidc', label_en: 'AIDC', label_cn: 'AIDC', base: 132402, growthDefault: 20, color: C.accent },
-      { key: 'cloud', label_en: 'Cloud Intel', label_cn: '云智能', base: 118152, growthDefault: 20, color: C.c3 },
-      { key: 'cainiao', label_en: 'Cainiao', label_cn: '菜鸟', base: 105796, growthDefault: 12, color: C.c4 },
-      { key: 'lsg', label_en: 'Local Services', label_cn: '本地生活', base: 67806, growthDefault: 18, color: C.c5 },
-      { key: 'dme', label_en: 'DME', label_cn: '数字媒体', base: 21670, growthDefault: 4, color: C.c6 },
-      { key: 'others', label_en: 'Others', label_cn: '其他', base: 104511, growthDefault: 5, color: C.c7 },
+      { key: 'tt', label_en: 'Taobao & Tmall', label_cn: '淘宝天猫', base: 446010, growthDefault: 5, min: -10, max: 25, color: C.primary },
+      { key: 'aidc', label_en: 'AIDC', label_cn: 'AIDC', base: 132402, growthDefault: 20, min: -20, max: 60, color: C.accent },
+      { key: 'cloud', label_en: 'Cloud Intel', label_cn: '云智能', base: 118152, growthDefault: 20, min: -10, max: 80, color: C.c3 },
+      { key: 'cainiao', label_en: 'Cainiao', label_cn: '菜鸟', base: 105796, growthDefault: 12, min: -10, max: 50, color: C.c4 },
+      { key: 'lsg', label_en: 'Local Services', label_cn: '本地生活', base: 67806, growthDefault: 18, min: -10, max: 50, color: C.c5 },
+      { key: 'dme', label_en: 'DME', label_cn: '数字媒体', base: 21670, growthDefault: 4, min: -20, max: 25, color: C.c6 },
+      { key: 'others', label_en: 'Others', label_cn: '其他', base: 104511, growthDefault: 5, min: -20, max: 25, color: C.c7 },
     ];
     const state = {};
     segs.forEach(s => state[s.key] = s.growthDefault);
@@ -530,7 +535,7 @@
           <div class="chart-controls" style="margin:0; flex-wrap:wrap;">
             <label style="min-width:90px; color:${s.color};">${s.label_en}</label>
             <span class="lang-cn" style="display:none;">${s.label_cn}</span>
-            <input type="range" data-seg="${s.key}" min="-10" max="40" value="${s.growthDefault}" step="0.5">
+            <input type="range" data-seg="${s.key}" min="${s.min}" max="${s.max}" value="${s.growthDefault}" step="0.5" title="${s.label_en}: ${s.min}% to +${s.max}%">
             <span class="val" data-seg-val="${s.key}">+${s.growthDefault}%</span>
           </div>
         `).join('')}
